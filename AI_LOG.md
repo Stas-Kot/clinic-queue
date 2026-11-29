@@ -8,3 +8,18 @@ Short notes written while working, used later for the final write-up.
 - **How I verified the result:**
 
 ## Entries
+
+### 1. Architecture 
+- **What I did:** I chose the stack and drew the architecture myself: React + Vite, Node.js with TypeScript, a Queue Service that owns the data in Postgres, a Display Service with a Redis read model, RabbitMQ between them, and an outbox table. I defined the three edge cases (busy doctor, empty line, duplicate events) and the ticket states. I asked the AI to review the design and explain the parts that were new to me (outbox, sequence numbers, snapshots).
+- **What the AI got wrong or I had to fix:** the AI first suggested using Prisma for the database. After I wrote the schema in plain SQL we agreed that partial unique indexes and row locks are easier to see and explain in SQL, so we use the `pg` driver instead.
+- **How I verified:** I compared the design against each requirement in the assignment.
+
+### 2. Data model 
+- **What I did:** I wrote the schema (lines, doctors, per-day counters, tickets, outbox). The AI suggested computing `service_date` in the clinic timezone and adding a CHECK constraint that links the ticket status to the doctor.
+- **What the AI got wrong or I had to fix:** nothing wrong so far; I decided myself to keep the suggestions after understanding why they matter.
+- **How I verified:** I started Postgres in Docker with the schema as an init script, checked that the three containers are healthy and that the seed doctors were inserted.
+
+### 3. Infrastructure 
+- **What I did:** `docker-compose.yml` with Postgres, RabbitMQ and Redis, with health checks.
+- **What the AI got wrong or I had to fix:** (add here anything that goes wrong)
+- **How I verified:** `docker compose ps` shows all three services as healthy; a query against the `doctors` table returns the seed data.

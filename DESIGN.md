@@ -13,3 +13,11 @@ waiting --call-next--> called --complete--> completed
 1. Doctor is already busy and presses "call next": rejected until the current ticket is completed or marked as no-show.
 2. The line is empty: a clear "empty" response, no call is created and no event is published.
 3. Duplicate or out-of-order events: the consumer is idempotent and never moves a ticket backwards.
+
+## Decisions
+- Plain SQL with `pg` instead of an ORM: partial unique indexes and `SELECT ... FOR UPDATE SKIP LOCKED` are central to correctness.
+
+## Numbering and time zone
+- Ticket numbers restart at 1 each day, per line.
+- "Today" is computed in the clinic's time zone (`CLINIC_TZ`, default `Asia/Jerusalem`), not in the server's. A server in UTC would otherwise assign tickets after midnight to the wrong day.
+- Tickets from previous days are never deleted; they simply stop appearing, because the line and the board only look at today's date.
