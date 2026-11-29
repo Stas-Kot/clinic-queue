@@ -1,6 +1,8 @@
 import Fastify from 'fastify';
 import { pool } from './db.js';
 import { issueTicket } from './tickets.js';
+import { connectBroker } from './broker.js';
+import { startRelay } from './relay.js';
 
 const PORT = Number(process.env.PORT ?? 3001);
 
@@ -36,5 +38,19 @@ app.post<{ Body: { lineId: string } }>(
     return reply.code(201).send(ticket);
   }
 );
+
+const { connection, channel } = await connectBroker();
+const stopRelay = startRelay(channel);
+
+// On shutdown, finish the current batch, then close the connections.
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.on(signal, async () => {
+    await stopRelay();
+    await app.close();
+    await connection.close();
+    await pool.end();
+    process.exit(0);
+  });
+}
 
 await app.listen({ port: PORT, host: '0.0.0.0' });

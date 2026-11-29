@@ -32,10 +32,13 @@ Short notes written while working, used later for the final write-up.
 ### 5. Issuing tickets
 - **What I did:** `POST /tickets` with an atomic per-line daily counter (`INSERT ... ON CONFLICT DO UPDATE ... RETURNING`) inside one transaction with the ticket insert. Input is validated with a Fastify schema.
 - **How I verified:** issued several tickets per line with curl: numbers are consecutive and restart per line; an unknown line returns 404; an invalid body returns 400; checked the rows in Postgres.
+
 ### 6. Outbox
 - **What I did:** every ticket now writes a `ticket.issued` row to the `outbox` table in the same transaction, with a per-line sequence number taken from `lines.event_seq`. The line row is locked first (`FOR UPDATE`), so writes to one line are serialized.
 - **How I verified:** issued 20 tickets in parallel on one line and checked that ticket numbers are consecutive without gaps or duplicates. The outbox has 20 events for 21 tickets, because one ticket was issued before the outbox existed; the snapshot reads the tables, so this does not matter for the board.
 
 ### 7. Outbox relay
 - **What I did:** a relay loop reads unpublished outbox rows in order, publishes them to a topic exchange with publisher confirms, and marks them published. Delivery is at-least-once.
+- **What the AI got wrong or I had to fix:** The AI's hint suggested seq could be reordered without the early lock; in fact the UPDATE on the line row also serializes it. The real benefit is consistent lock ordering.
 - **How I verified:** bound a temporary queue to the exchange in the management UI, issued a ticket and read the message; saw that events published while no queue was bound were dropped, which confirms why the consumer must bind its queue before loading the snapshot.
+
