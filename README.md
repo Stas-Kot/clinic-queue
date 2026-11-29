@@ -31,8 +31,6 @@ To stop everything: `docker compose down`. To also wipe the data and start from 
 
 ## Try it
 
-Open the board in a browser, then run these commands in a terminal and watch the board update by itself.
-
 Three plain HTML pages cover the whole scenario:
 
 | Page | Address |
