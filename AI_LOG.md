@@ -62,3 +62,7 @@ Short notes written while working, used later for the final write-up.
 - **What I did:** declared the queue `display.events` bound with `ticket.#`, a dead-letter exchange and queue, and prefetch 1.
 - **What the AI got wrong or I had to fix:** the binding pattern `ticket.*` in my plan would not match three-word routing keys; the AI caught it and I changed it to `ticket.#`.
 - **How I verified:** in the management UI the queue `display.events` shows the binding `ticket.#` and the dead-letter setting; a ticket issued through the Queue Service appeared as one ready message with routing key `ticket.issued.family` and sequence number 13, which confirms the binding pattern matches three-word keys.
+
+### 13. Snapshot client
+- **What I did:** the Display Service fetches the Queue Service snapshot at startup with retries and a timeout, and replaces the Redis board with it.
+- **How I verified:** `Board loaded` in the log with the last sequence numbers; `HGETALL board` in Redis shows both lines.
