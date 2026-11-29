@@ -5,6 +5,7 @@ import { startConsumer } from './consumer.js';
 import { BoardStore } from './redis-store.js';
 import { fetchSnapshotWithRetry } from './snapshot-client.js';
 import { SseHub } from './sse.js';
+import { readFile } from 'node:fs/promises';
 
 const PORT = Number(process.env.PORT ?? 3002);
 const REDIS_URL = process.env.REDIS_URL ?? 'redis://localhost:6379';
@@ -34,6 +35,12 @@ app.get('/stream', async (request, reply) => {
   hub.connect(reply.raw, await store.getAll());
   request.raw.on('close', () => reply.raw.end());
 });
+
+// The waiting-room page. It lives next to the service, so the service serves it itself.
+const boardPage = new URL('../public/board.html', import.meta.url);
+app.get('/board.html', async (_request, reply) =>
+  reply.type('text/html; charset=utf-8').send(await readFile(boardPage, 'utf-8')),
+);
 
 // Startup order matters:
 // 1. declare the queue and its binding, so no event can fall between the snapshot and the queue;

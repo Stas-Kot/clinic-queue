@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Waiting room</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 24px; }
+    h1 { margin: 0 0 16px; font-size: 1.4rem; }
+    #status { font-size: 0.9rem; margin-bottom: 16px; }
+    #status.ok { color: #4ade80; }
+    #status.lost { color: #f87171; }
+    .line { background: #1e293b; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+    .line h2 { margin: 0 0 12px; }
+    .serving { font-size: 1.6rem; margin-bottom: 8px; }
+    .waiting { color: #cbd5e1; font-size: 1.2rem; }
+    .muted { color: #94a3b8; }
+  </style>
+</head>
+<body>
+  <h1>Waiting room</h1>
+  <div id="status" class="lost">Connecting...</div>
+  <div id="board"></div>
+
+  <script>
+    // The board is a map: line id -> full state of that line.
+    const lines = new Map();
+    const boardElement = document.getElementById('board');
+    const statusElement = document.getElementById('status');
+
+    // textContent (not innerHTML) is used everywhere, so names from the server
+    // can never be interpreted as HTML.
+    function text(tag, className, content) {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      element.textContent = content;
+      return element;
+    }
+
+    function render() {
+      boardElement.replaceChildren();
+      const sorted = [...lines.values()].sort((a, b) => a.id.localeCompare(b.id));
+      for (const line of sorted) {
+        const card = document.createElement('div');
+        card.className = 'line';
+        card.append(text('h2', '', line.name));
+
+        for (const doctor of line.doctors) {
+          card.append(
+            text(
+              'div',
+              'serving',
+              doctor.serving === null
+                ? `${doctor.name}: free`
+                : `${doctor.name}: now serving #${doctor.serving}`,
+            ),
+          );
+        }
+
+        card.append(
+          text(
+            'div',
+            'waiting',
+            line.waiting.length === 0
+              ? 'Nobody is waiting'
+              : `Waiting: ${line.waiting.map((n) => '#' + n).join(', ')}`,
+          ),
+        );
+        boardElement.append(card);
+      }
+    }
+
+    // EventSource reconnects automatically; on every connect the server
+    // sends the whole board, so nothing missed while offline matters.
+    const source = new EventSource('/stream');
+
+    source.addEventListener('open', () => {
+      statusElement.textContent = 'Live';
+      statusElement.className = 'ok';
+    });
+    source.addEventListener('error', () => {
+      statusElement.textContent = 'Connection lost, reconnecting... (numbers may be out of date)';
+      statusElement.className = 'lost';
+    });
+    source.addEventListener('board', (event) => {
+      lines.clear();
+      for (const line of JSON.parse(event.data)) lines.set(line.id, line);
+      render();
+    });
+    source.addEventListener('line', (event) => {
+      const line = JSON.parse(event.data);
+      lines.set(line.id, line);
+      render();
+    });
+  </script>
+</body>
+</html>
