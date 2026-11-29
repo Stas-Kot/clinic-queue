@@ -35,3 +35,7 @@ Short notes written while working, used later for the final write-up.
 ### 6. Outbox
 - **What I did:** every ticket now writes a `ticket.issued` row to the `outbox` table in the same transaction, with a per-line sequence number taken from `lines.event_seq`. The line row is locked first (`FOR UPDATE`), so writes to one line are serialized.
 - **How I verified:** issued 20 tickets in parallel on one line and checked that ticket numbers are consecutive without gaps or duplicates. The outbox has 20 events for 21 tickets, because one ticket was issued before the outbox existed; the snapshot reads the tables, so this does not matter for the board.
+
+### 7. Outbox relay
+- **What I did:** a relay loop reads unpublished outbox rows in order, publishes them to a topic exchange with publisher confirms, and marks them published. Delivery is at-least-once.
+- **How I verified:** bound a temporary queue to the exchange in the management UI, issued a ticket and read the message; saw that events published while no queue was bound were dropped, which confirms why the consumer must bind its queue before loading the snapshot.
