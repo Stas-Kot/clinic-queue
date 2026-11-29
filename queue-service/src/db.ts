@@ -19,3 +19,22 @@ export async function withTransaction<T>(work: (client: pg.PoolClient) => Promis
     client.release(); // give the connection back to the pool
   }
 }
+
+// Runs `work` in one read-only transaction that sees a single consistent
+// picture of the database: later writes by other transactions stay invisible.
+export async function withReadSnapshot<T>(
+  work: (client: pg.PoolClient) => Promise<T>,
+): Promise<T> {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
+    const result = await work(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+}

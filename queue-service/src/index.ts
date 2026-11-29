@@ -3,6 +3,7 @@ import { pool } from './db.js';
 import { callNext, issueTicket, finishCurrent } from './tickets.js';
 import { connectBroker } from './broker.js';
 import { startRelay } from './relay.js';
+import { buildSnapshot } from './snapshot.js';
 
 const PORT = Number(process.env.PORT ?? 3001);
 
@@ -89,6 +90,10 @@ function finishRoute(path: string, status: 'completed' | 'skipped') {
 
 finishRoute('complete', 'completed');
 finishRoute('no-show', 'skipped');
+
+// Read-only picture of every line. The Display Service uses it at startup and
+// when it detects a gap in the event sequence.
+app.get('/snapshot', async () => buildSnapshot());
 
 const { connection, channel } = await connectBroker();
 const stopRelay = startRelay(channel);

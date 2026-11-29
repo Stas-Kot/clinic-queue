@@ -45,3 +45,7 @@ Short notes written while working, used later for the final write-up.
 ### 8. Call next, complete and no-show
 - **What I did:** call-next (busy doctor gets 409, empty line returns `empty`, no event), complete and no-show (only a `called` ticket can move to a final state, a repeated request gets 409). All of them lock the line row first and write an event in the same transaction.
 - **How I verified:** curl for each case, a loop that drained a line until it returned `empty` (no new outbox row), and two doctors calling next at the same moment got different numbers.
+
+### 9. Snapshot
+- **What I did:** `GET /snapshot` returns every line's name, last event number, waiting numbers and who each doctor is serving, read in one REPEATABLE READ, READ ONLY transaction.
+- **How I verified:** compared `lastSeq` with the highest `seq` in the outbox; issued a ticket and called next, and checked that the snapshot changed accordingly.
