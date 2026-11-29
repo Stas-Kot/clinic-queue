@@ -12,7 +12,7 @@ waiting --call-next--> called --complete--> completed
 ## Edge cases
 1. Doctor is already busy and presses "call next": rejected until the current ticket is completed or marked as no-show.
 2. The line is empty: a clear "empty" response, no call is created and no event is published.
-3. Duplicate or out-of-order events: the consumer is idempotent and never moves a ticket backwards.
+3. Duplicate or out-of-order events: the consumer is idempotent and never moves a ticket backwards. See "Consumer rules".
 
 ## Stack
 
@@ -36,3 +36,28 @@ All of it is free and open source, and runs entirely on localhost.
 - Ticket numbers restart at 1 each day, per line.
 - "Today" is computed in the clinic's time zone (`CLINIC_TZ`, default `Asia/Jerusalem`), not in the server's. A server in UTC would otherwise assign tickets after midnight to the wrong day.
 - Tickets from previous days are never deleted; they simply stop appearing, because the line and the board only look at today's date.
+
+## Events and delivery
+
+- **Transactional outbox.** A state change and its event are written in the same database transaction (`tickets` and `outbox`), so an event can never be lost or invented.
+- **Relay.** A loop in the Queue Service publishes unpublished outbox rows to the `clinic.events` topic exchange, in order, and waits for the broker's confirmation. It marks a row as published only after the confirmation: a crash in between causes a duplicate message, which consumers discard by sequence number. Marking before publishing could lose an event.
+- **Delivery guarantee.** At-least-once. Duplicates are expected and harmless.
+- **Sequence numbers.** Every event carries a per-line number (`seq`), assigned in the same transaction as the change. Every write to a line starts by locking the line row, so numbers are consecutive and written in order.
+
+### Consumer rules
+For an event with number `seq` on a line whose last applied number is `last`:
+
+1. `seq <= last`: already applied. Ignore and acknowledge (this makes duplicates harmless).
+2. `seq == last + 1`: apply and acknowledge.
+3. `seq > last + 1`: an event is missing. Resync from the snapshot, then acknowledge.
+
+### Snapshot and resync
+`GET /snapshot` on the Queue Service returns, for every line, its name, the last event number, the waiting numbers and who is being served. It reads everything in one `REPEATABLE READ, READ ONLY` transaction, so the event number and the tickets describe the same instant. The snapshot is built from the tables, so it is also correct for tickets that predate the event log.
+
+The Display Service resyncs (replaces its Redis state with the snapshot) at startup and when rule 3 fires. Startup order matters:
+
+1. Connect to RabbitMQ, declare the queue and its binding.
+2. Fetch the snapshot and load Redis.
+3. Start consuming.
+
+Declaring the queue first means no event can fall between the snapshot and the queue: a topic exchange drops messages when no queue is bound (observed while testing the relay). Events older than the snapshot arrive afterwards and are dropped by rule 1.
