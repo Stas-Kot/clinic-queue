@@ -33,6 +33,16 @@ To stop everything: `docker compose down`. To also wipe the data and start from 
 
 Open the board in a browser, then run these commands in a terminal and watch the board update by itself.
 
+Three plain HTML pages cover the whole scenario:
+
+| Page | Address |
+|---|---|
+| Kiosk: a patient takes a number | http://localhost:3001/kiosk.html |
+| Doctor: call next, finish, no-show | http://localhost:3001/doctor.html |
+| Waiting-room board (live) | http://localhost:3002/board.html |
+
+The same actions are available from the command line:
+
 ```bash
 # A patient takes a number
 curl -X POST http://localhost:3001/tickets \

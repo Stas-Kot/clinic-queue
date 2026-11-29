@@ -81,3 +81,7 @@ Short notes written while working, used later for the final write-up.
 - **What I did:** a plain HTML page served by the Queue Service. The list of lines comes from `/snapshot`, the button is disabled while the request runs, and all server text is written with `textContent`.
 - **What the AI got wrong or I had to fix:** I stopped the containers and then the page did not open; I first suspected the code, but the service was simply not running (and RabbitMQ had not finished starting). I checked with `curl` and `docker compose ps` before changing anything.
 - **How I verified:** opened the page, took a number for each line, and saw it appear on the waiting-room board.
+
+### 19. Doctor page
+- **What I did:** a plain HTML page served by the Queue Service. It has a doctor selector and three buttons. All buttons are disabled while a request runs, the server's answers (busy, empty line, success) are shown as text, and the state refreshes every three seconds.
+- **How I verified:** called next, tried to call again (busy), finished the visit, drained the line until "Nobody is waiting", and watched the board update by itself.

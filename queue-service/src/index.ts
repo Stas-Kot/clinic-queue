@@ -96,11 +96,13 @@ finishRoute('no-show', 'skipped');
 // when it detects a gap in the event sequence.
 app.get('/snapshot', async () => buildSnapshot());
 
-// The kiosk page lives next to the service, so the service serves it itself.
-const kioskPage = new URL('../public/kiosk.html', import.meta.url);
-app.get('/kiosk.html', async (_request, reply) =>
-  reply.type('text/html; charset=utf-8').send(await readFile(kioskPage, 'utf-8')),
-);
+// The kiosk and doctor pages live next to the service, so the service serves them itself.
+for (const page of ['kiosk.html', 'doctor.html']) {
+  const file = new URL(`../public/${page}`, import.meta.url);
+  app.get(`/${page}`, async (_request, reply) =>
+    reply.type('text/html; charset=utf-8').send(await readFile(file, 'utf-8')),
+  );
+}
 
 const { connection, channel } = await connectBroker();
 const stopRelay = startRelay(channel);

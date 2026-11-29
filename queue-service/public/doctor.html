@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Doctor</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; padding: 24px; max-width: 520px; margin-inline: auto; }
+    select, button { font-size: 1.1rem; padding: 12px 16px; border-radius: 10px; border: 1px solid #94a3b8; }
+    button { border: 0; background: #2563eb; color: white; cursor: pointer; margin: 4px 4px 4px 0; }
+    button.secondary { background: #64748b; }
+    button:disabled { opacity: 0.5; cursor: wait; }
+    #state { margin: 24px 0; padding: 16px; background: white; border-radius: 12px; font-size: 1.2rem; }
+    #message { min-height: 1.5em; margin-top: 16px; }
+    .error { color: #b91c1c; }
+  </style>
+</head>
+<body>
+  <h1>Doctor</h1>
+  <select id="doctor"></select>
+  <div id="state">Loading...</div>
+  <div>
+    <button id="call">Call next</button>
+    <button id="complete" class="secondary">Finish visit</button>
+    <button id="noShow" class="secondary">No-show</button>
+  </div>
+  <div id="message"></div>
+
+  <script>
+    const doctorSelect = document.getElementById('doctor');
+    const stateElement = document.getElementById('state');
+    const messageElement = document.getElementById('message');
+    const buttons = [...document.querySelectorAll('button')];
+    let snapshot = { lines: [] };
+
+    function allDoctors() {
+      return snapshot.lines.flatMap((line) => line.doctors.map((doctor) => ({ ...doctor, line })));
+    }
+
+    function currentDoctor() {
+      return allDoctors().find((doctor) => doctor.id === doctorSelect.value);
+    }
+
+    function render() {
+      const doctor = currentDoctor();
+      if (!doctor) return;
+      const serving = doctor.serving === null ? 'free' : `now serving #${doctor.serving}`;
+      const waiting = doctor.line.waiting.length;
+      stateElement.textContent = `${doctor.name} (${doctor.line.name}): ${serving}. Waiting in line: ${waiting}.`;
+    }
+
+    function say(content, isError) {
+      messageElement.textContent = content;
+      messageElement.className = isError ? 'error' : '';
+    }
+
+    async function refresh() {
+      const response = await fetch('/snapshot');
+      snapshot = await response.json();
+      if (doctorSelect.options.length === 0) {
+        for (const doctor of allDoctors()) {
+          doctorSelect.append(new Option(doctor.name, doctor.id));
+        }
+      }
+      render();
+    }
+
+    // Sends one action for the selected doctor and shows what the server answered.
+    async function act(path) {
+      buttons.forEach((button) => (button.disabled = true)); // blocks double clicks
+      try {
+        const response = await fetch(`/doctors/${doctorSelect.value}/${path}`, { method: 'POST' });
+        const body = await response.json();
+        if (!response.ok) {
+          say(body.error ?? 'Something went wrong', true);
+        } else if (body.status === 'empty') {
+          say('Nobody is waiting.', false);
+        } else {
+          say(`Done: ticket #${body.ticket.number} is now ${body.status}.`, false);
+        }
+      } catch {
+        say('The service is not available.', true);
+      } finally {
+        buttons.forEach((button) => (button.disabled = false));
+        await refresh();
+      }
+    }
+
+    document.getElementById('call').addEventListener('click', () => act('call-next'));
+    document.getElementById('complete').addEventListener('click', () => act('complete'));
+    document.getElementById('noShow').addEventListener('click', () => act('no-show'));
+    doctorSelect.addEventListener('change', () => { say('', false); render(); });
+
+    refresh().catch(() => say('The service is not available.', true));
+    setInterval(() => refresh().catch(() => {}), 3000); // pick up tickets taken at the kiosk
+  </script>
+</body>
+</html>
