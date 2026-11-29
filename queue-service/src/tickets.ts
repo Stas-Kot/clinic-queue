@@ -50,3 +50,75 @@ export async function issueTicket(lineId: string): Promise<Ticket | null> {
     return { id, lineId, serviceDate: date, number, status: 'waiting' };
   });
 }
+
+export interface CalledTicket {
+  id: string;
+  lineId: string;
+  serviceDate: string;
+  number: number;
+  status: 'called';
+  doctorId: string;
+}
+
+// A discriminated union: each outcome has its own shape, and TypeScript
+// forces the caller to handle every case.
+export type CallNextResult =
+  | { outcome: 'called'; ticket: CalledTicket }
+  | { outcome: 'empty' }
+  | { outcome: 'busy'; currentNumber: number }
+  | { outcome: 'unknown_doctor' };
+
+export async function callNext(doctorId: string): Promise<CallNextResult> {
+  return withTransaction(async client => {
+    const doctor = await client.query<{ line_id: string }>(
+      'SELECT line_id FROM doctors WHERE id = $1',
+      [doctorId]
+    );
+    if (doctor.rowCount === 0) return { outcome: 'unknown_doctor' };
+    const lineId = doctor.rows[0]!.line_id;
+
+    // Same first step as issuing a ticket: every write to a line starts by locking it.
+    await client.query('SELECT id FROM lines WHERE id = $1 FOR UPDATE', [lineId]);
+
+    // Edge case 1: the doctor is already treating someone.
+    const active = await client.query<{ number: number }>(
+      `SELECT number FROM tickets WHERE doctor_id = $1 AND status = 'called'`,
+      [doctorId]
+    );
+    if (active.rowCount && active.rowCount > 0) {
+      return { outcome: 'busy', currentNumber: active.rows[0]!.number };
+    }
+
+    // Edge case 2: nobody is waiting. No change, no event.
+    const date = serviceDate();
+    const next = await client.query<{ id: string; number: number }>(
+      `SELECT id, number FROM tickets
+       WHERE line_id = $1 AND service_date = $2 AND status = 'waiting'
+       ORDER BY number
+       LIMIT 1`,
+      [lineId, date]
+    );
+    if (next.rowCount === 0) return { outcome: 'empty' };
+    const { id, number } = next.rows[0]!;
+
+    await client.query(
+      `UPDATE tickets
+       SET status = 'called', doctor_id = $2, called_at = now()
+       WHERE id = $1`,
+      [id, doctorId]
+    );
+
+    await recordEvent(client, lineId, 'ticket.called', {
+      ticketId: id,
+      lineId,
+      serviceDate: date,
+      number,
+      doctorId,
+    });
+
+    return {
+      outcome: 'called',
+      ticket: { id, lineId, serviceDate: date, number, status: 'called', doctorId },
+    };
+  });
+}

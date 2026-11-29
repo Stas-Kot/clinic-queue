@@ -1,6 +1,6 @@
 import Fastify from 'fastify';
 import { pool } from './db.js';
-import { issueTicket } from './tickets.js';
+import { callNext, issueTicket } from './tickets.js';
 import { connectBroker } from './broker.js';
 import { startRelay } from './relay.js';
 
@@ -37,6 +37,36 @@ app.post<{ Body: { lineId: string } }>(
     }
     return reply.code(201).send(ticket);
   }
+);
+
+// A doctor calls the next waiting patient of their line.
+app.post<{ Params: { doctorId: string } }>(
+  '/doctors/:doctorId/call-next',
+  async (request, reply) => {
+    try {
+      const result = await callNext(request.params.doctorId);
+      switch (result.outcome) {
+        case 'unknown_doctor':
+          return reply.code(404).send({ error: 'Unknown doctor' });
+        case 'busy':
+          return reply.code(409).send({
+            error: 'Doctor is busy: complete or skip the current ticket first',
+            currentNumber: result.currentNumber,
+          });
+        case 'empty':
+          return { status: 'empty' };
+        case 'called':
+          return { status: 'called', ticket: result.ticket };
+      }
+    } catch (error) {
+      // Safety net: the partial unique index (one active ticket per doctor)
+      // rejects a second active ticket even if the logic above were bypassed.
+      if ((error as { code?: string }).code === '23505') {
+        return reply.code(409).send({ error: 'Doctor is busy' });
+      }
+      throw error;
+    }
+  },
 );
 
 const { connection, channel } = await connectBroker();
