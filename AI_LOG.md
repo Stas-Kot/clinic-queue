@@ -40,5 +40,4 @@ Short notes written while working, used later for the final write-up.
 ### 7. Outbox relay
 - **What I did:** a relay loop reads unpublished outbox rows in order, publishes them to a topic exchange with publisher confirms, and marks them published. Delivery is at-least-once.
 - **What the AI got wrong or I had to fix:** The AI's hint suggested seq could be reordered without the early lock; in fact the UPDATE on the line row also serializes it. The real benefit is consistent lock ordering.
-- **How I verified:** bound a temporary queue to the exchange in the management UI, issued a ticket and read the message; saw that events published while no queue was bound were dropped, which confirms why the consumer must bind its queue before loading the snapshot.
-
+- **How I verified:** `pending` went to 0; I bound a temporary queue to the exchange in the management UI, issued a ticket and read the message with the `ticket.issued` event. Events published while no queue was bound were dropped, which confirms why the consumer must bind its queue before loading the snapshot.
