@@ -1,0 +1,26 @@
+{
+  "name": "display-service",
+  "version": "1.0.0",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
+    "typecheck": "tsc"
+  },
+  "keywords": [],
+  "author": "STAS-KOT <staskotelnykov@gmail.com>",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "amqplib": "^2.4.3",
+    "fastify": "^5.12.8",
+    "ioredis": "^6.1.0"
+  },
+  "devDependencies": {
+    "@types/amqplib": "^0.10.8",
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
