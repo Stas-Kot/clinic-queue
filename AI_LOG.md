@@ -66,3 +66,9 @@ Short notes written while working, used later for the final write-up.
 ### 13. Snapshot client
 - **What I did:** the Display Service fetches the Queue Service snapshot at startup with retries and a timeout, and replaces the Redis board with it.
 - **How I verified:** `Board loaded` in the log with the last sequence numbers; `HGETALL board` in Redis shows both lines.
+
+### 16. Waiting-room page
+- **What I did:** a plain HTML page served by the Display Service; it opens `EventSource('/stream')`, keeps a map of lines and re-renders on every message, and shows a connection indicator.
+- **How I verified:** the page updated on its own when I issued tickets and called patients; restarting the service made it show "reconnecting" and then recover with correct data.
+
+- **What the AI got wrong or I had to fix:** the AI wrote the health checks with `http://localhost`, but inside the Alpine image `localhost` resolves to IPv6 (`::1`) while the services listen on IPv4, so the checks failed and Docker never started the Display Service. I found it by reading the container logs (no `/health` requests arrived), then confirmed it by running `wget` against `localhost` (refused) and `127.0.0.1` (ok) inside the container. I changed the checks to `127.0.0.1`.
