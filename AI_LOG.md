@@ -28,3 +28,10 @@ Short notes written while working, used later for the final write-up.
 - **What I did:** created the service with Fastify and the `pg` driver, and a health check that really queries Postgres.
 - **What the AI got wrong or I had to fix:** the AI first wrote the skeleton with Express; my stack table says Fastify, so I asked to switch. It did not ask me which framework I wanted before choosing one.
 - **How I verified:** `curl /health` returns ok, and returns 503 when the Postgres container is stopped.
+
+### 5. Issuing tickets
+- **What I did:** `POST /tickets` with an atomic per-line daily counter (`INSERT ... ON CONFLICT DO UPDATE ... RETURNING`) inside one transaction with the ticket insert. Input is validated with a Fastify schema.
+- **How I verified:** issued several tickets per line with curl: numbers are consecutive and restart per line; an unknown line returns 404; an invalid body returns 400; checked the rows in Postgres.
+### 6. Outbox
+- **What I did:** every ticket now writes a `ticket.issued` row to the `outbox` table in the same transaction, with a per-line sequence number taken from `lines.event_seq`. The line row is locked first (`FOR UPDATE`), so writes to one line are serialized.
+- **How I verified:** issued 20 tickets in parallel on one line and checked that ticket numbers are consecutive without gaps or duplicates. The outbox has 20 events for 21 tickets, because one ticket was issued before the outbox existed; the snapshot reads the tables, so this does not matter for the board.
