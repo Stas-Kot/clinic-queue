@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Take a number</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; padding: 24px; text-align: center; }
+    h1 { margin: 0 0 24px; }
+    button { font-size: 1.4rem; padding: 20px 32px; margin: 8px; border: 0; border-radius: 12px; background: #2563eb; color: white; cursor: pointer; }
+    button:disabled { opacity: 0.5; cursor: wait; }
+    #result { margin-top: 32px; font-size: 1.3rem; }
+    #number { font-size: 5rem; font-weight: bold; margin: 8px 0; }
+    .error { color: #b91c1c; }
+  </style>
+</head>
+<body>
+  <h1>Take a number</h1>
+  <div id="lines">Loading...</div>
+  <div id="result"></div>
+
+  <script>
+    const linesElement = document.getElementById('lines');
+    const resultElement = document.getElementById('result');
+
+    function show(className, ...parts) {
+      resultElement.replaceChildren();
+      resultElement.className = className;
+      for (const part of parts) resultElement.append(part);
+    }
+
+    function text(tag, content, id) {
+      const element = document.createElement(tag);
+      element.textContent = content;
+      if (id) element.id = id;
+      return element;
+    }
+
+    async function takeNumber(line, button) {
+      button.disabled = true; // prevents a double click from issuing two tickets
+      try {
+        const response = await fetch('/tickets', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ lineId: line.id }),
+        });
+        if (!response.ok) throw new Error('Request failed');
+        const ticket = await response.json();
+        show('', text('div', `Your number for ${line.name}:`), text('div', String(ticket.number), 'number'),
+          text('div', 'Please wait to be called.'));
+      } catch {
+        show('error', text('div', 'Sorry, something went wrong. Please try again.'));
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    // The list of lines comes from the snapshot, so the page has no hard-coded lines.
+    async function load() {
+      try {
+        const response = await fetch('/snapshot');
+        const snapshot = await response.json();
+        linesElement.replaceChildren();
+        for (const line of snapshot.lines) {
+          const button = text('button', line.name);
+          button.addEventListener('click', () => takeNumber(line, button));
+          linesElement.append(button);
+        }
+      } catch {
+        linesElement.textContent = 'The service is not available.';
+      }
+    }
+    load();
+  </script>
+</body>
+</html>

@@ -76,3 +76,8 @@ Short notes written while working, used later for the final write-up.
 ### 17. One-command start
 - **What I did:** a Dockerfile for each service and both services in `docker-compose.yml`, with service names in the environment variables and `depends_on` with health checks.
 - **How I verified:** started with `docker compose up --build`; all five services became healthy; issued a ticket and saw it on the board page.
+
+### 18. Kiosk page
+- **What I did:** a plain HTML page served by the Queue Service. The list of lines comes from `/snapshot`, the button is disabled while the request runs, and all server text is written with `textContent`.
+- **What the AI got wrong or I had to fix:** I stopped the containers and then the page did not open; I first suspected the code, but the service was simply not running (and RabbitMQ had not finished starting). I checked with `curl` and `docker compose ps` before changing anything.
+- **How I verified:** opened the page, took a number for each line, and saw it appear on the waiting-room board.

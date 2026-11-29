@@ -4,6 +4,7 @@ import { callNext, issueTicket, finishCurrent } from './tickets.js';
 import { connectBroker } from './broker.js';
 import { startRelay } from './relay.js';
 import { buildSnapshot } from './snapshot.js';
+import { readFile } from 'node:fs/promises';
 
 const PORT = Number(process.env.PORT ?? 3001);
 
@@ -94,6 +95,12 @@ finishRoute('no-show', 'skipped');
 // Read-only picture of every line. The Display Service uses it at startup and
 // when it detects a gap in the event sequence.
 app.get('/snapshot', async () => buildSnapshot());
+
+// The kiosk page lives next to the service, so the service serves it itself.
+const kioskPage = new URL('../public/kiosk.html', import.meta.url);
+app.get('/kiosk.html', async (_request, reply) =>
+  reply.type('text/html; charset=utf-8').send(await readFile(kioskPage, 'utf-8')),
+);
 
 const { connection, channel } = await connectBroker();
 const stopRelay = startRelay(channel);
