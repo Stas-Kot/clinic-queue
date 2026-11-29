@@ -53,3 +53,12 @@ Short notes written while working, used later for the final write-up.
 ### 10. Display Service skeleton
 - **What I did:** a second service with its own package, a Redis connection and a health check that really pings Redis.
 - **How I verified:** `/health` returns ok and returns unavailable while the Redis container is stopped.
+
+### 11. Projection rules and Redis store
+- **What I did:** the consumer decisions (ignore / apply / resync) and the state transitions are pure functions, with unit tests; the board is stored in one Redis hash, one JSON value per line, with the last applied sequence number inside the same value.
+- **How I verified:** 7 unit tests covering duplicates, gaps, unknown lines, call, complete and immutability.
+
+### 12. Display Service broker setup
+- **What I did:** declared the queue `display.events` bound with `ticket.#`, a dead-letter exchange and queue, and prefetch 1.
+- **What the AI got wrong or I had to fix:** the binding pattern `ticket.*` in my plan would not match three-word routing keys; the AI caught it and I changed it to `ticket.#`.
+- **How I verified:** the management UI shows the queue, the dead-letter setting and the binding; a ticket issued through the Queue Service appeared as a ready message in the queue.

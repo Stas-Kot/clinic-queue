@@ -1,5 +1,6 @@
 import Fastify from 'fastify';
 import { Redis } from 'ioredis';
+import { connectBroker } from './broker.js';
 
 const PORT = Number(process.env.PORT ?? 3002);
 const REDIS_URL = process.env.REDIS_URL ?? 'redis://localhost:6379';
@@ -18,5 +19,7 @@ app.get('/health', async (_request, reply) => {
     return reply.code(503).send({ status: 'unavailable' });
   }
 });
+
+await connectBroker();
 
 await app.listen({ port: PORT, host: '0.0.0.0' });
