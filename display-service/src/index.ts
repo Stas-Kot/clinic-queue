@@ -1,6 +1,8 @@
 import Fastify from 'fastify';
 import { Redis } from 'ioredis';
 import { connectBroker } from './broker.js';
+import { fetchSnapshotWithRetry } from './snapshot-client.js';
+import { BoardStore } from './redis-store.js';
 
 const PORT = Number(process.env.PORT ?? 3002);
 const REDIS_URL = process.env.REDIS_URL ?? 'redis://localhost:6379';
@@ -23,3 +25,9 @@ app.get('/health', async (_request, reply) => {
 await connectBroker();
 
 await app.listen({ port: PORT, host: '0.0.0.0' });
+
+
+const store = new BoardStore(redis);
+const lines = await fetchSnapshotWithRetry();
+await store.replaceAll(lines);
+console.log('Board loaded:', lines.map(l => `${l.id}@${l.lastSeq}`).join(', '));

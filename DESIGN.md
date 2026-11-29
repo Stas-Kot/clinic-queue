@@ -62,4 +62,5 @@ The Display Service resyncs (replaces its Redis state with the snapshot) at star
 
 Declaring the queue first means no event can fall between the snapshot and the queue: a topic exchange drops messages when no queue is bound (observed while testing the relay). Events older than the snapshot arrive afterwards and are dropped by rule 1.
 
+
 4. A ticket left in `called` from a previous day (the doctor left without finishing): the "one called ticket per doctor" index would block that doctor today. Not handled yet; a possible fix is to mark stale `called` tickets as `skipped` at the start of `call-next`.
