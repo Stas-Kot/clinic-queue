@@ -49,3 +49,7 @@ Short notes written while working, used later for the final write-up.
 ### 9. Snapshot
 - **What I did:** `GET /snapshot` returns every line's name, last event number, waiting numbers and who each doctor is serving, read in one REPEATABLE READ, READ ONLY transaction.
 - **How I verified:** compared `lastSeq` with the highest `seq` in the outbox; issued a ticket and called next, and checked that the snapshot changed accordingly.
+
+### 10. Display Service skeleton
+- **What I did:** a second service with its own package, a Redis connection and a health check that really pings Redis.
+- **How I verified:** `/health` returns ok and returns unavailable while the Redis container is stopped.
