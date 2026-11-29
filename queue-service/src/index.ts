@@ -1,6 +1,6 @@
 import Fastify from 'fastify';
 import { pool } from './db.js';
-import { callNext, issueTicket } from './tickets.js';
+import { callNext, issueTicket, finishCurrent } from './tickets.js';
 import { connectBroker } from './broker.js';
 import { startRelay } from './relay.js';
 
@@ -68,6 +68,27 @@ app.post<{ Params: { doctorId: string } }>(
     }
   },
 );
+
+// Both actions end the doctor's current ticket; only the final status differs.
+function finishRoute(path: string, status: 'completed' | 'skipped') {
+  app.post<{ Params: { doctorId: string } }>(
+    `/doctors/:doctorId/${path}`,
+    async (request, reply) => {
+      const result = await finishCurrent(request.params.doctorId, status);
+      switch (result.outcome) {
+        case 'unknown_doctor':
+          return reply.code(404).send({ error: 'Unknown doctor' });
+        case 'nothing_active':
+          return reply.code(409).send({ error: 'Doctor has no active ticket' });
+        case 'finished':
+          return { status, ticket: result.ticket };
+      }
+    },
+  );
+}
+
+finishRoute('complete', 'completed');
+finishRoute('no-show', 'skipped');
 
 const { connection, channel } = await connectBroker();
 const stopRelay = startRelay(channel);

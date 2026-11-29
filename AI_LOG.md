@@ -41,3 +41,7 @@ Short notes written while working, used later for the final write-up.
 - **What I did:** a relay loop reads unpublished outbox rows in order, publishes them to a topic exchange with publisher confirms, and marks them published. Delivery is at-least-once.
 - **What the AI got wrong or I had to fix:** The AI's hint suggested seq could be reordered without the early lock; in fact the UPDATE on the line row also serializes it. The real benefit is consistent lock ordering.
 - **How I verified:** `pending` went to 0; I bound a temporary queue to the exchange in the management UI, issued a ticket and read the message with the `ticket.issued` event. Events published while no queue was bound were dropped, which confirms why the consumer must bind its queue before loading the snapshot.
+
+### 8. Call next, complete and no-show
+- **What I did:** call-next (busy doctor gets 409, empty line returns `empty`, no event), complete and no-show (only a `called` ticket can move to a final state, a repeated request gets 409). All of them lock the line row first and write an event in the same transaction.
+- **How I verified:** curl for each case, a loop that drained a line until it returned `empty` (no new outbox row), and two doctors calling next at the same moment got different numbers.

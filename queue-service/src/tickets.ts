@@ -122,3 +122,64 @@ export async function callNext(doctorId: string): Promise<CallNextResult> {
     };
   });
 }
+
+export interface FinishedTicket {
+  id: string;
+  lineId: string;
+  serviceDate: string;
+  number: number;
+  status: 'completed' | 'skipped';
+  doctorId: string;
+}
+
+export type FinishResult =
+  | { outcome: 'finished'; ticket: FinishedTicket }
+  | { outcome: 'nothing_active' }
+  | { outcome: 'unknown_doctor' };
+
+// Moves the doctor's called ticket to a final state: 'completed' or 'skipped' (no-show).
+export async function finishCurrent(
+  doctorId: string,
+  newStatus: 'completed' | 'skipped'
+): Promise<FinishResult> {
+  return withTransaction(async client => {
+    const doctor = await client.query<{ line_id: string }>(
+      'SELECT line_id FROM doctors WHERE id = $1',
+      [doctorId]
+    );
+    if (doctor.rowCount === 0) return { outcome: 'unknown_doctor' };
+    const lineId = doctor.rows[0]!.line_id;
+
+    // Same first step as every other write to a line.
+    await client.query('SELECT id FROM lines WHERE id = $1 FOR UPDATE', [lineId]);
+
+    // Only a ticket in 'called' may move to a final state. A repeated request
+    // (double click) finds nothing and is rejected instead of changing anything.
+    const active = await client.query<{ id: string; number: number; service_date: string }>(
+      `SELECT id, number, service_date::text AS service_date
+       FROM tickets
+       WHERE doctor_id = $1 AND status = 'called'`,
+      [doctorId]
+    );
+    if (active.rowCount === 0) return { outcome: 'nothing_active' };
+    const { id, number, service_date: date } = active.rows[0]!;
+
+    await client.query(`UPDATE tickets SET status = $2, finished_at = now() WHERE id = $1`, [
+      id,
+      newStatus,
+    ]);
+
+    await recordEvent(client, lineId, `ticket.${newStatus}`, {
+      ticketId: id,
+      lineId,
+      serviceDate: date,
+      number,
+      doctorId,
+    });
+
+    return {
+      outcome: 'finished',
+      ticket: { id, lineId, serviceDate: date, number, status: newStatus, doctorId },
+    };
+  });
+}
