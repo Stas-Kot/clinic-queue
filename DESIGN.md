@@ -16,6 +16,7 @@ waiting --call-next--> called --complete--> completed
 
 ## Decisions
 - Plain SQL with `pg` instead of an ORM: partial unique indexes and `SELECT ... FOR UPDATE SKIP LOCKED` are central to correctness.
+- Plain HTML pages (kiosk, doctor, board) with a small script instead of React: less tooling, `EventSource` handles SSE natively, and the focus of this task is the services, events and edge cases.
 
 ## Numbering and time zone
 - Ticket numbers restart at 1 each day, per line.
