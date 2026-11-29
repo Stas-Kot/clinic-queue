@@ -23,3 +23,8 @@ Short notes written while working, used later for the final write-up.
 - **What I did:** `docker-compose.yml` with Postgres, RabbitMQ and Redis, with health checks.
 - **What the AI got wrong or I had to fix:** (add here anything that goes wrong)
 - **How I verified:** `docker compose ps` shows all three services as healthy; a query against the `doctors` table returns the seed data.
+
+### 4. Queue Service skeleton
+- **What I did:** created the service with Fastify and the `pg` driver, and a health check that really queries Postgres.
+- **What the AI got wrong or I had to fix:** the AI first wrote the skeleton with Express; my stack table says Fastify, so I asked to switch. It did not ask me which framework I wanted before choosing one.
+- **How I verified:** `curl /health` returns ok, and returns 503 when the Postgres container is stopped.
