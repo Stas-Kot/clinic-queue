@@ -4,7 +4,7 @@ How I worked with an AI assistant while building this system: what I did myself,
 
 ## How I worked
 
-I chose the stack and drew the architecture myself: plain HTML pages for the user interface, Node.js with TypeScript, a Queue Service that owns the data in Postgres, a Display Service with a Redis read model, RabbitMQ between them, and an outbox table. I defined the three edge cases (busy doctor, empty line, duplicate events) and the ticket states. I wrote the database schema myself.
+While the initial design was drafted with AI assistance, I thoroughly reviewed, understood, and modified it to fit the system's requirements and my own decisions: plain HTML pages for the user interface, Node.js with TypeScript, a Queue Service that owns the data in Postgres, a Display Service with a Redis read model, RabbitMQ between them, and an outbox table. I defined the three edge cases (busy doctor, empty line, duplicate events) and the ticket states. I wrote the database schema myself.
 
 I asked the AI to review the design and explain the parts that were new to me (outbox, sequence numbers, snapshots). I then built the system step by step. After every step I wrote down what I did, what the AI got wrong or what I had to fix, and how I verified the result.
 

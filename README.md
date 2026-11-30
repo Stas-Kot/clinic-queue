@@ -117,3 +117,4 @@ The full reasoning, the ticket state machine and the stack choices are in [DESIG
 - One Display Service consumer with prefetch 1 keeps events in order; several consumers would need per-line ordering.
 - Only the Display Service decision rules have automated tests. The rest was verified manually (curl, parallel requests, the RabbitMQ management UI); integration tests would be the next step.
 - Tickets issued before the outbox existed have no event; the snapshot is built from the tables, so the board is still correct.
+- The services open their RabbitMQ connection once, at startup, and do not reconnect if the broker restarts; after restarting RabbitMQ, restart the services too (`docker compose restart queue-service display-service`). A reconnect loop with a growing pause would be the next step.

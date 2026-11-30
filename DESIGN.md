@@ -18,18 +18,17 @@ waiting --call-next--> called --complete--> completed
 
 | Choice | Reason | Alternative considered |
 |---|---|---|
-| TypeScript on Node.js (current LTS), Fastify | Small, typed, fast to read in a walkthrough | Any language I know better |
+| TypeScript on Node.js (current LTS), Fastify | Small, typed, fast to read in a walkthrough | Any other language |
 | Postgres | Transactions and row locks give correct concurrency with little code | SQLite: weaker concurrent writes |
 | RabbitMQ (topic exchange) | Routing, acknowledgements, dead-lettering and a management UI out of the box; one container | Kafka: built for high-volume replayable logs, heavier to run, not needed for a clinic |
 | Redis | Fast shared read model for the board; survives a Display Service restart | In-process memory: lost on restart, cannot be shared between instances |
 | Server-Sent Events | The board only receives; SSE is plain HTTP and browsers reconnect automatically | WebSocket: two-way, more code, nothing gained here |
-| Plain SQL with the `pg` driver | The locking is the interesting part and should be visible | An ORM: hides the statements I will be asked about |
+| Plain SQL with the `pg` driver | The locking is the interesting part and should be visible | An ORM: hides the SQL statements (row locks, partial indexes, isolation levels) that this design relies on |
 | Docker Compose | One command, nothing else to install | Local installs: slower for the reviewer |
 
 All of it is free and open source, and runs entirely on localhost.
 
 ## Decisions
-- Plain SQL with `pg` instead of an ORM: partial unique indexes and `SELECT ... FOR UPDATE SKIP LOCKED` are central to correctness.
 - Plain HTML pages (kiosk, doctor, board) with a small script instead of React: less tooling, `EventSource` handles SSE natively, and the focus of this task is the services, events and edge cases.
 
 ## Numbering and time zone
@@ -63,4 +62,3 @@ The Display Service resyncs (replaces its Redis state with the snapshot) at star
 Declaring the queue first means no event can fall between the snapshot and the queue: a topic exchange drops messages when no queue is bound (observed while testing the relay). Events older than the snapshot arrive afterwards and are dropped by rule 1.
 
 
-4. A ticket left in `called` from a previous day (the doctor left without finishing): the "one called ticket per doctor" index would block that doctor today. Not handled yet; a possible fix is to mark stale `called` tickets as `skipped` at the start of `call-next`.
